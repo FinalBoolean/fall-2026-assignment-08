@@ -9,35 +9,35 @@ app.get('/health', function (_, res) {
   res.sendStatus(200);
 });
 
-// TODO: Implement the add endpoint
-// - Accept two query parameters: `a` and `b`
-// - Return JSON: { result: <sum of a and b> }
-// - If either `a` or `b` is missing or not a valid number, return 400: { error: 'Invalid operands' }
-app.get('/api/v1/add', function (req, res) {
-  res.status(501).json({ error: 'Not implemented' });
-});
+function parseOperand(value: unknown): number | undefined {
+  if (typeof value !== 'string' || value.trim() === '') return undefined;
 
-// TODO: Implement the subtract endpoint
-// - Accept two query parameters: `a` and `b`
-// - Return JSON: { result: <a minus b> }
-// - If either `a` or `b` is missing or not a valid number, return 400: { error: 'Invalid operands' }
-app.get('/api/v1/subtract', function (req, res) {
-  res.status(501).json({ error: 'Not implemented' });
-});
+  const operand = Number(value);
+  return Number.isFinite(operand) ? operand : undefined;
+}
 
-// TODO: Implement the multiply endpoint
-// - Accept two query parameters: `a` and `b`
-// - Return JSON: { result: <product of a and b> }
-// - If either `a` or `b` is missing or not a valid number, return 400: { error: 'Invalid operands' }
-app.get('/api/v1/multiply', function (req, res) {
-  res.status(501).json({ error: 'Not implemented' });
-});
+const operations: Record<string, (a: number, b: number) => number> = {
+  add: (a, b) => a + b,
+  subtract: (a, b) => a - b,
+  multiply: (a, b) => a * b,
+  divide: (a, b) => a / b,
+};
 
-// TODO: Implement the divide endpoint
-// - Accept two query parameters: `a` and `b`
-// - Return JSON: { result: <a divided by b> }
-// - If either `a` or `b` is missing or not a valid number, return 400: { error: 'Invalid operands' }
-// - If `b` is 0, return 400: { error: 'Division by zero' }
-app.get('/api/v1/divide', function (req, res) {
-  res.status(501).json({ error: 'Not implemented' });
-});
+for (const [name, calculate] of Object.entries(operations)) {
+  app.get(`/api/v1/${name}`, (req, res) => {
+    const { a, b } = req.query;
+    const left = parseOperand(a);
+    const right = parseOperand(b);
+
+    if (left === undefined || right === undefined) {
+      res.status(400).json({ error: 'Invalid operands' });
+      return;
+    }
+    if (name === 'divide' && right === 0) {
+      res.status(400).json({ error: 'Division by zero' });
+      return;
+    }
+
+    res.json({ result: calculate(left, right) });
+  });
+}

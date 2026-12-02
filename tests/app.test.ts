@@ -14,56 +14,40 @@ describe('GET /health', () => {
   });
 });
 
-// ============================================================
-// TODO: Write tests for the add endpoint
-// ============================================================
-describe('GET /api/v1/add', () => {
-  it.todo('should return the sum of two numbers');
+describe.each([
+  { route: 'add', positive: 9.5, negative: -3, zero: 3 },
+  { route: 'subtract', positive: 5.5, negative: -9, zero: -3 },
+  { route: 'multiply', positive: 15, negative: -18, zero: 0 },
+  { route: 'divide', positive: 3.75, negative: -2, zero: 0 },
+])('GET /api/v1/$route', ({ route, positive, negative, zero }) => {
+  const path = `/api/v1/${route}`;
 
-  it.todo('should handle negative numbers');
+  it.each([
+    { a: '7.5', b: '2', result: positive },
+    { a: '-6', b: '3', result: negative },
+    { a: '0', b: '3', result: zero },
+  ])('returns $result for a=$a and b=$b', async ({ a, b, result }) => {
+    await request.get(path).query({ a, b }).expect(200, { result });
+  });
 
-  it.todo('should return 400 if operands are missing');
-
-  it.todo('should return 400 if operands are not numbers');
+  it.each([
+    ['both operands are missing', ''],
+    ['a is missing', 'b=2'],
+    ['b is missing', 'a=2'],
+    ['a is empty', 'a=&b=2'],
+    ['b is whitespace', 'a=2&b=%20'],
+    ['a is non-numeric', 'a=abc&b=2'],
+    ['b is partially numeric', 'a=2&b=3x'],
+    ['a is infinite', 'a=Infinity&b=2'],
+    ['a occurs twice', 'a=1&a=2&b=3'],
+  ])('returns 400 when %s', async (_, query) => {
+    await request.get(path).query(query).expect(400, { error: 'Invalid operands' });
+  });
 });
 
-// ============================================================
-// TODO: Write tests for the subtract endpoint
-// ============================================================
-describe('GET /api/v1/subtract', () => {
-  it.todo('should return the difference of two numbers');
-
-  it.todo('should handle negative numbers');
-
-  it.todo('should return 400 if operands are missing');
-
-  it.todo('should return 400 if operands are not numbers');
-});
-
-// ============================================================
-// TODO: Write tests for the multiply endpoint
-// ============================================================
-describe('GET /api/v1/multiply', () => {
-  it.todo('should return the product of two numbers');
-
-  it.todo('should handle negative numbers');
-
-  it.todo('should return 400 if operands are missing');
-
-  it.todo('should return 400 if operands are not numbers');
-});
-
-// ============================================================
-// TODO: Write tests for the divide endpoint
-// ============================================================
-describe('GET /api/v1/divide', () => {
-  it.todo('should return the quotient of two numbers');
-
-  it.todo('should handle negative numbers');
-
-  it.todo('should return 400 if operands are missing');
-
-  it.todo('should return 400 if operands are not numbers');
-
-  it.todo('should return 400 when b is 0 (division by zero)');
+describe('division by zero', () => {
+  it.each(['0', '-0'])('rejects a divisor of %s', async (b) => {
+    await request.get('/api/v1/divide').query({ a: '6', b })
+      .expect(400, { error: 'Division by zero' });
+  });
 });
